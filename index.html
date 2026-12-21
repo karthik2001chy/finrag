@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinRAG</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+  input, textarea, button { font: inherit; box-sizing: border-box; padding: .5rem; }
+  input, textarea { width: 100%; }
+  button { margin-top: .75rem; }
+  pre { white-space: pre-wrap; border: 1px solid #8886; border-radius: 6px; padding: .75rem; }
+  .warn { color: #c2410c; }
+  label { display: block; margin-top: .75rem; }
+</style>
+</head>
+<body>
+<h1>FinRAG</h1>
+<p>Ask about a financial statement. Ratios are calculated in code. Verify before any lending decision.</p>
+<form id="form">
+  <label for="question">Question</label>
+  <input id="question" maxlength="500" required value="What is the current ratio?">
+  <details>
+    <summary>Use your own statement (optional; sample data is used when empty)</summary>
+    <label for="document">One figure per sentence or line, for example: <code>Current assets 450.</code>
+      Text may be sent to an AI provider; do not paste confidential or personal data.</label>
+    <textarea id="document" rows="10"></textarea>
+  </details>
+  <button>Ask</button>
+</form>
+<div id="out" aria-live="polite"></div>
+<script>
+const out = document.getElementById("out");
+function add(tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  out.appendChild(el);
+}
+document.getElementById("form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const button = event.target.querySelector("button");
+  button.disabled = true;
+  out.replaceChildren();
+  add("p", "Working...");
+  try {
+    const response = await fetch("/api/ask", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({question: document.getElementById("question").value,
+                            document: document.getElementById("document").value})
+    });
+    const data = await response.json();
+    out.replaceChildren();
+    if (!response.ok) { add("p", data.error, "warn"); return; }
+    add("h2", "Answer");
+    add("pre", data.answer);
+    data.warnings.forEach(w => add("p", w, "warn"));
+    if (data.sections.length) {
+      add("h2", "Sources");
+      data.sections.forEach(s => add("pre", s));
+    }
+  } catch (error) {
+    out.replaceChildren();
+    add("p", "Could not reach the server.", "warn");
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
