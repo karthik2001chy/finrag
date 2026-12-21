@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: finrag
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false  # set in the dashboard; leave empty to run without the LLM
+      - key: LLM_DAILY_LIMIT
+        value: "200"
